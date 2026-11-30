@@ -86,7 +86,7 @@ export const readMethods = {
       const ed = this.editing;
       if (ed?.state !== state || e?.shift) return;
       // Enter has already put its newline at the cursor: left in, the block would end in a `<br>`.
-      const at = state.selected_range(), value = state.value(), slash = ed.slash;
+      const at = state.selected_range(), value = state.value(), slash = ed.slash ?? ed.entered;
       if (at.start === at.end && value[at.start - 1] === "\n") {
         state.set_value(value.slice(0, at.start - 1) + value.slice(at.start));
         // The change this may send must not close the open menu.
@@ -102,6 +102,9 @@ export const readMethods = {
       const value = state.value();
       if (ed.block.after && value && !this.addLine()) return cx.notify();
       const hit = slashQuery(ed.last, value);
+      // Enter's newline arrives as a change before its submit: the menu it would close is kept for that submit.
+      const end = ed.slash && ed.slash.start + 1 + ed.slash.query.length;
+      ed.entered = ed.slash && value === `${ed.last.slice(0, end)}\n${ed.last.slice(end)}` ? ed.slash : null;
       ed.last = value;
       ed.slash = hit && { ...hit, at: 0 };
       cx.notify();
