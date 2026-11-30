@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const file = process.env.FAKE_NTN_STATE;
 const state = JSON.parse(readFileSync(file, "utf8"));
 const save = () => writeFileSync(file, JSON.stringify(state));
-const page = (id, p) => ({ id, object: "page", last_edited_time: "2026-11-14T19:13:00.000Z",
+const page = (id, p) => ({ id, object: "page", icon: p.icon ? { type: "emoji", emoji: p.icon } : null, last_edited_time: "2026-11-14T19:13:00.000Z",
   properties: { Name: { type: "title", title: [{ plain_text: p.title }] } } });
 const fail = (msg, code = 5) => { process.stderr.write(`error: ${msg}\nhint: more\n`); process.exit(code); };
 // Row property as the API returns it for a written value; like Notion, an unknown select option is created in the schema.

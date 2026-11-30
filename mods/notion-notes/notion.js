@@ -24,6 +24,9 @@ export const canonicalId = (id) => {
 export const plainText = (rich) => (rich ?? []).map((t) => t.plain_text).join("");
 const plain = (rich) => plainText(rich) || "Untitled";
 
+/** The emoji a page object has as its icon, or null: image icons are not drawn. */
+export const iconOf = (page) => (page?.icon?.type === "emoji" ? page.icon.emoji : null);
+
 /** The plain title of a page object from any `ntn` JSON output. */
 export function titleOf(page) {
   return plain(Object.values(page?.properties ?? {}).find((p) => p.type === "title")?.title);
@@ -167,7 +170,7 @@ export function client(exec, ntn) {
     async get(id) {
       const d = await json(["pages", "get", id, "--json"]);
       const m = d.markdown;
-      return { id: d.page.id, title: titleOf(d.page), url: d.page.url ?? null, markdown: m.markdown, partial: Boolean(m.truncated || m.unknown_block_ids?.length) };
+      return { id: d.page.id, title: titleOf(d.page), icon: iconOf(d.page), url: d.page.url ?? null, markdown: m.markdown, partial: Boolean(m.truncated || m.unknown_block_ids?.length) };
     },
     list: async (source) => pages(await json(["datasources", "query", source, "--limit", "50", "--json"])),
     search: async (query) =>

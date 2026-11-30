@@ -17,7 +17,7 @@ const UPLOAD_AFTER = 3000;
 // readTextFile reads at most 1 MiB, and UTF-8 needs up to 3 bytes per UTF-16 unit.
 const MAX_CHARS = 340000;
 
-const putMeta = (id, m) => put(metaPath(id), JSON.stringify({ base: m.base, title: m.title, url: m.url, pending: m.pending, partial: m.partial }));
+const putMeta = (id, m) => put(metaPath(id), JSON.stringify({ base: m.base, title: m.title, icon: m.icon, url: m.url, pending: m.pending, partial: m.partial }));
 // The meta goes first: a pending flag without the newest text keeps older local edits,
 // while new text without the flag would be replaced by Notion's on the next open. A partial
 // (read-only, possibly oversized) page keeps no local copy: it is always read from Notion.
@@ -26,7 +26,7 @@ const persist = async (id, m, text, meta = true) => {
   if (!m.partial) await put(cachePath(id), text);
 };
 // What a read from Notion sets on a note.
-const fromPage = (p) => ({ base: p.markdown, savedText: p.markdown, title: p.title, url: p.url, partial: p.partial || p.markdown.length > MAX_CHARS });
+const fromPage = (p) => ({ base: p.markdown, savedText: p.markdown, title: p.title, icon: p.icon, url: p.url, partial: p.partial || p.markdown.length > MAX_CHARS });
 // Bumping rev tells an upload already in flight that newer text exists.
 const changed = (m) => { m.pending = true; m.rev++; };
 // Which copy edits each page: a second view of the same page opens read-only, so two
@@ -385,7 +385,8 @@ class NotionNotes extends View {
         .on_key_down((e, cx) => { if (e.keystroke === "escape") { this.closeTitle(cx); cx.notify(); } })
         .child(Input.new(this.titleEdit).flex_1().text_size(ui.text.title).text_color(t.foreground)));
     }
-    return row.when(!m.readonly, (el) => el.cursor_pointer().on_click((_e, cx) => this.editTitle(cx)))
+    return row.gap(8).when(!m.readonly, (el) => el.cursor_pointer().on_click((_e, cx) => this.editTitle(cx)))
+      .when(Boolean(m.icon), (el) => el.child(div().flex_none().child(m.icon)))
       .child(div().min_w(0).truncate().text_color(m.title ? t.foreground : t.dim).child(m.title || "Untitled"));
   }
 
@@ -493,8 +494,8 @@ class NotionNotes extends View {
         this.errors.refresh = null;
         // A rename made while the read was in flight is newer than the title it returns.
         const name = m.title === title ? p.title : m.title;
-        if (decision === "same" && (m.url !== p.url || m.title !== name)) {
-          Object.assign(m, { url: p.url, title: name });
+        if (decision === "same" && (m.url !== p.url || m.title !== name || (m.icon ?? null) !== p.icon)) {
+          Object.assign(m, { url: p.url, title: name, icon: p.icon });
           await this.disk(() => putMeta(id, m));
         }
         // A block opened while the read was in flight: its text stays for the next refresh.

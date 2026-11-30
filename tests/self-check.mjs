@@ -32,7 +32,10 @@ const api = client(exec, ntn);
 
 test("parses pages get, search and datasources query", async () => {
   reset({ pages: { [ID]: { title: "Herdr notes", markdown: "hello" } } });
-  assert.deepEqual(await api.get(ID), { id: ID, title: "Herdr notes", url: null, markdown: "hello", partial: false });
+  assert.deepEqual(await api.get(ID), { id: ID, title: "Herdr notes", icon: null, url: null, markdown: "hello", partial: false });
+  reset({ pages: { [ID]: { title: "Herdr notes", icon: "📓", markdown: "hello" } } });
+  assert.equal((await api.get(ID)).icon, "📓");
+  reset({ pages: { [ID]: { title: "Herdr notes", markdown: "hello" } } });
   const row = { id: ID, title: "Herdr notes", edited: "2026-11-14T19:13:00.000Z", parent: null, parentIds: [] };
   assert.deepEqual(await api.search("herdr"), [row]);
   assert.deepEqual(await api.search("nothing"), []);
