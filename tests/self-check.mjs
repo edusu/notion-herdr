@@ -8,7 +8,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { client, upload, serial, titleOf, refreshDecision, pages, ago, pageUrl, readable, mappedPage, sourceNames, canonicalId, propertyValue } from "../mods/notion-notes/notion.js";
 import { ui, setSizes, TEXT, BOX, ICON } from "../mods/notion-notes/ui.js";
-import { parseBlocks, children, todos, toggleTodo, cell, replaceBlock, insertAfter, moveBlock, retype, continuation, slashQuery, commands, editParts, nextEditable, appendedPage, editableCell, fromBreaks, toBreaks, withoutPage, blockActions, indentBlock } from "../mods/notion-notes/blocks.js";
+import { parseBlocks, children, todos, toggleTodo, cell, replaceBlock, insertAfter, moveBlock, retype, continuation, slashQuery, commands, editParts, nextEditable, appendedPage, editableCell, fromBreaks, toBreaks, withoutPage, blockActions, indentBlock, clickOffset } from "../mods/notion-notes/blocks.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ntn = join(here, "fake-ntn.mjs");
@@ -964,6 +964,31 @@ test("nextEditable finds the closest editable block before or after a line", () 
   assert.equal(nextEditable(blocks, 7, 1), undefined);
   assert.equal(at(nextEditable(blocks, 1, 1)), 4);
   assert.equal(nextEditable([], 0, 1), undefined);
+});
+
+test("clickOffset maps a click on the drawn block to the field text, a click past a line's end to that end", () => {
+  // At size 10 a glyph is taken as 4.5 px wide, so x = 4.5 * n is visible character n.
+  const at = (text, x, y = 5, width = 400, height = 20) => clickOffset(text, { x, y, width, height }, 10);
+  assert.equal(at("hello world", 300), 11);
+  assert.equal(at("hello world", 9), 2);
+  assert.equal(at("", 50), 0);
+  // Markup draws nothing: **, a link's brackets and target, code marks.
+  assert.equal(at("**bold** text", 9), 4);
+  assert.equal(at("**bold** text", 300), 13);
+  const link = "see [docs](https://x.y/z) now";
+  assert.equal(at(link, 27), 7);
+  assert.equal(at(link, 4.5 * 9), link.indexOf("now"));
+  assert.equal(at(link, 300), link.length);
+  assert.equal(at("`x` y", 4.5 * 2), 4);
+  assert.equal(at("snake_case _it_", 4.5 * 6), 6);
+  // One row per line, sharing the height; past a line's end is that line's end.
+  assert.equal(at("first\nsecond line", 999, 30, 400, 40), "first\nsecond line".length);
+  assert.equal(at("first\nsecond line", 999, 5, 400, 40), 5);
+  assert.equal(at("first\nsecond line", 9, 30, 400, 40), 8);
+  // A line wider than the box wraps every 10 glyphs here (45 px).
+  assert.equal(at("aaaaaaaaaabbbbb", 9, 30, 45, 40), 12);
+  assert.equal(at("aaaaaaaaaabbbbb", 999, 30, 45, 40), 15);
+  assert.equal(at("aaaaaaaaaabbbbb", 999, 5, 45, 40), 10);
 });
 
 test("font_size sets text and grows text-holding sizes; scale sets icons and heights, not text", () => {

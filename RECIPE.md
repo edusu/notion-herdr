@@ -44,7 +44,7 @@ The mod shows no agents and reads no agent status: working, blocked, done and id
 
 **Read-only notes.** A page Notion returns truncated or with unsupported blocks, a note over 340,000 characters, and a page already open in another view open read-only: no handles, no block or title editing, to-dos not clickable. The second view takes over when the first closes.
 
-**Read mode, text blocks.** A click on a paragraph, heading, list item, to-do, one-line quote or empty line opens it as a text field holding only its text (the marker stays outside); ⌘-click is left alone. The field saves on blur or Esc.
+**Read mode, text blocks.** A click on a paragraph, heading, list item, to-do, one-line quote or empty line opens it as a text field holding only its text (the marker stays outside), the cursor about where the click was (past a line's end: that end); ⌘-click is left alone. The field saves on blur or Esc.
 
 - Enter saves and starts a block below, continuing a bullet, numbered or to-do list; on an empty list item it un-nests it or turns it into a paragraph. Shift+Enter is a line break inside the block.
 - Tab nests the block (with the blocks nested under it) under the one above; Shift+Tab un-nests. Only paragraphs and list items nest.

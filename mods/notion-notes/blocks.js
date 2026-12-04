@@ -291,6 +291,32 @@ export const fromBreaks = (text) => text.replace(BR, "\n");
 /** The edit field's text as one markdown line again: each newline becomes Notion's `<br>`. */
 export const toBreaks = (value) => value.replace(/\r?\n/g, "<br>");
 
+// Markup a TextView draws nothing for: a link's brackets and target, HTML tags, emphasis and code marks, escapes.
+const HIDDEN = /\[(?=[^\]\n]*\]\([^)\n]*\))|\]\([^)\n]*\)|<\/?[a-z][\w-]*(?:\s[^>\n]*)?\/?>|\*+|~~|`+|\\(?=.)|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/giu;
+
+/**
+ * The offset in an open block's field `text` for a click at `x`, `y` in the `width` × `height` box
+ * that drew the same text as Markdown at `size` px. Nothing measures drawn text, so it is estimated:
+ * markup that draws nothing is skipped, a glyph is taken as `0.45 * size` wide (a little under the
+ * system font's average, so a click just past a line's end still reaches it), lines wrap every
+ * whole glyph that fits the width and share the height. A click past the end of a line lands at
+ * that line's end.
+ */
+export function clickOffset(text, { x, y, width, height }, size) {
+  const glyph = 0.45 * size, cols = Math.max(1, Math.floor(width / glyph)), hidden = new Set();
+  for (const m of text.matchAll(HIDDEN)) for (let i = m.index; i < m.index + m[0].length; i++) hidden.add(i);
+  // Each line: the raw offsets of its drawn characters, and the offset of its end.
+  const lines = [{ at: [], end: text.length }];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "\n") { lines.at(-1).end = i; lines.push({ at: [], end: text.length }); } else if (!hidden.has(i)) lines.at(-1).at.push(i);
+  }
+  const rows = lines.map((l) => Math.max(1, Math.ceil(l.at.length / cols))), total = rows.reduce((a, b) => a + b);
+  let row = Math.min(total - 1, Math.max(0, Math.floor((y / height) * total))), n = 0;
+  while (row >= rows[n]) row -= rows[n++];
+  const v = row * cols + Math.min(cols, Math.max(0, Math.round(x / glyph)));
+  return lines[n].at[v] ?? lines[n].end;
+}
+
 /** The closest block before (`step` -1) or after (1) line `from` that `editParts` accepts, or undefined. */
 export function nextEditable(blocks, from, step) {
   return step < 0 ? blocks.findLast((b) => b.from < from && editParts(b)) : blocks.find((b) => b.from > from && editParts(b));

@@ -40,7 +40,9 @@ changes the note in the ways below; everything else needs Markdown. Read-only no
 
 - **Text blocks**: click a paragraph, heading, bullet, numbered item, to-do, one-line quote or empty
   line to edit it in a field that holds only its text (the `#`, `-`, `1.` or `> ` stays
-  outside the field). The field wraps long text and grows with it, as the block reads. Any click on the block opens the field, including one on a link in its text
+  outside the field). The field wraps long text and grows with it, as the block reads. The cursor goes about where you
+  clicked (estimated from the click's place, so it can be a few characters off in the middle of a line), and at the end
+  of the line when you click past its end. Any click on the block opens the field, including one on a link in its text
   or a drag to select it; ⌘-click is left alone; change a link's URL in Markdown. The field saves when it loses focus or you press `Esc`;
   the edit then uploads like any other (see Sync rules).
   - `Enter` saves and starts a new block below, continuing a bullet, numbered or to-do list; on an

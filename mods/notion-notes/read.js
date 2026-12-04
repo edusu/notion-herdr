@@ -2,11 +2,11 @@
 // toggleTodo, moveBlock, the block menu and the open block's write-back on the editor, so uploads still send the editor's text and never one rebuilt from blocks.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Checkbox, Collapsible, TextView, Input, InputState, Textarea, TextareaState, Popup } from "gpui-base";
-import { theme, run, openOverlay } from "herdr";
+import { theme, settings, run, openOverlay } from "herdr";
 import { NAME, REFRESH_EVERY } from "./store.js";
 import { ui } from "./ui.js";
 import { readable } from "./notion.js";
-import { parseBlocks, children, toggleTodo, cell, replaceBlock, insertAfter, moveBlock, retype, continuation, editParts, nextEditable, slashQuery, commands, editableCell, fromBreaks, toBreaks, blockActions, indentBlock } from "./blocks.js";
+import { parseBlocks, children, toggleTodo, cell, replaceBlock, insertAfter, moveBlock, retype, continuation, editParts, nextEditable, slashQuery, commands, editableCell, fromBreaks, toBreaks, blockActions, indentBlock, clickOffset } from "./blocks.js";
 
 const INDENT = 18;
 /** The key context of the open field and the actions Tab and Shift-Tab are bound to in it. */
@@ -279,8 +279,14 @@ export const readMethods = {
 
   // A click on block B runs before the blur of the open block A, so A is saved here first.
   editBlock(block, e, cx) {
+    const press = this.press;
+    this.press = null;
     if (e.modifiers?.platform || this.meta.readonly || !this.endEdit(cx)) return;
     this.startEdit(block, cx);
+    if (press && this.editing) {
+      const at = clickOffset(this.editing.text, press, press.size);
+      this.editing.state.set_selected_range({ start: at, end: at });
+    }
     cx.notify();
   },
 
@@ -548,8 +554,11 @@ export const readMethods = {
       const pad = (depth) => h_flex().flex_none().items_start().pl(Math.max(0, depth - (base ?? 0)) * INDENT);
       const editable = !ro && base === null && editParts(block) !== null;
       // A text cell opens its block for editing on click; while open, the field takes its place.
+      // A click event has no position, so the press before it keeps one for editBlock's caret. Event px follow zoom; text sizes do not.
       const inPlace = (view, size = ui.text.body) => this.isEditing(block) ? this.field(t, size)
-        : editable ? view.id(`nn-e-${block.from}`).on_click((e, cx) => this.editBlock(block, e, cx)) : view;
+        : editable ? view.id(`nn-e-${block.from}`)
+          .on_mouse_down("left", (e) => { this.press = e.bounds && { ...e.bounds, ...e.local_position, size: size * (Number(settings().zoom) || 1) }; })
+          .on_click((e, cx) => this.editBlock(block, e, cx)) : view;
       if (this.creating && sameBlock(this.creating, block)) return pad(0).child(div().text_color(t.muted).child(this.creating.busy ?? "Creating page…"));
       switch (block.type) {
         case "todo": {
